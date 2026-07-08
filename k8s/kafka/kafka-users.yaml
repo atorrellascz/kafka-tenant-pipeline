@@ -1,0 +1,106 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: tenant-abc
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka-tenant-pipeline
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      # Allow producer to write to tenant-abc topics only
+      - resource:
+          type: topic
+          name: tenant-abc-
+          patternType: prefix
+        operations: [Write, Create, Describe]
+      # Allow consumer to read from tenant-abc topics only
+      - resource:
+          type: topic
+          name: tenant-abc-
+          patternType: prefix
+        operations: [Read, Describe]
+      # Allow consumer group for tenant-abc only
+      - resource:
+          type: group
+          name: processor-abc
+          patternType: literal
+        operations: [Read]
+  # Quota — limits throughput per tenant to prevent noisy neighbor
+  quotas:
+    # Maximum bytes per second this user can produce
+    producerByteRate: 1048576    # 1MB/s
+    # Maximum bytes per second this user can consume
+    consumerByteRate: 2097152    # 2MB/s
+    # CPU utilization limit on the broker for this user (0.0-1.0)
+    requestPercentage: 10
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: tenant-xyz
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka-tenant-pipeline
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: tenant-xyz-
+          patternType: prefix
+        operations: [Write, Create, Describe]
+      - resource:
+          type: topic
+          name: tenant-xyz-
+          patternType: prefix
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: processor-xyz
+          patternType: literal
+        operations: [Read]
+  quotas:
+    # SMB tenant gets lower limits than enterprise
+    producerByteRate: 524288     # 512KB/s
+    consumerByteRate: 1048576    # 1MB/s
+    requestPercentage: 5
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: tenant-def
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka-tenant-pipeline
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: tenant-def-
+          patternType: prefix
+        operations: [Write, Create, Describe]
+      - resource:
+          type: topic
+          name: tenant-def-
+          patternType: prefix
+        operations: [Read, Describe]
+      - resource:
+          type: group
+          name: processor-def
+          patternType: literal
+        operations: [Read]
+  quotas:
+    producerByteRate: 1048576    # 1MB/s
+    consumerByteRate: 2097152    # 2MB/s
+    requestPercentage: 10

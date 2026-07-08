@@ -1,0 +1,92 @@
+# k8s/redis/redis.yaml
+# Single Redis instance for local development
+# Includes a PersistentVolume with hostPath so data survives pod restarts
+# In production this would be replaced by a Redis Operator with HA and S3 backup
+---
+# PersistentVolume — maps a local directory to the pod
+# hostPath is only for local development — never use in production
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: redis-pv
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    # Directory on your local machine where Redis data will be stored
+    path: /tmp/redis-data
+  persistentVolumeReclaimPolicy: Retain
+---
+# PersistentVolumeClaim — Redis pod requests storage from the PV above
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-pvc
+  namespace: redis
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Redis Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: redis
+  labels:
+    app: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.2-alpine
+          ports:
+            - containerPort: 6379
+          command:
+            - redis-server
+            - --appendonly yes      # Enable AOF persistence — every write is logged
+            - --maxmemory 256mb     # Cap memory usage — important for local dev
+            - --maxmemory-policy allkeys-lru  # Evict least recently used keys when full
+          volumeMounts:
+            - name: redis-storage
+              mountPath: /data
+          resources:
+            requests:
+              memory: 64Mi
+              cpu: "50m"
+            limits:
+              memory: 256Mi
+              cpu: "100m"
+      volumes:
+        - name: redis-storage
+          persistentVolumeClaim:
+            claimName: redis-pvc
+---
+# Service — exposes Redis to other pods in the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: redis
+  labels:
+    app: redis
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP

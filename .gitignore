@@ -1,0 +1,12 @@
+# Compiled binaries
+*.exe
+producer/producer
+consumer/consumer
+
+# Go build cache / test artifacts
+*.test
+*.out
+
+# OS files
+.DS_Store
+Thumbs.db

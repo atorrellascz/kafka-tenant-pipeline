@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels:
+    app: kafka-tenant-pipeline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tenant-abc
+  labels:
+    app: kafka-tenant-pipeline
+    tenant: abc
+---
+kind: Namespace
+metadata:
+  name: tenant-xyz
+  labels:
+    app: kafka-tenant-pipeline
+    tenant: xyz
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tenant-def
+  labels:
+    app: kafka-tenant-pipeline
+    tenant: def
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: redis
+  labels:
+    app: kafka-tenant-pipeline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    app: kafka-tenant-pipeline

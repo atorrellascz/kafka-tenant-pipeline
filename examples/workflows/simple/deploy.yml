@@ -1,0 +1,31 @@
+# .github/workflows/deploy.yml
+name: Build and Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Checkout code
+      - uses: actions/checkout@v3
+
+      # 2. Build Go binary
+      - name: Build
+        run: go build ./consumer/...
+
+      # 3. Build and push Docker image
+      - name: Docker build and push
+        run: |
+          docker build -t ${{ secrets.REGISTRY }}/kafka-tenant-pipeline-consumer:${{ github.sha }} .
+          docker push ${{ secrets.REGISTRY }}/kafka-tenant-pipeline-consumer:${{ github.sha }}
+
+      # 4. Update image tag in deployment yaml
+      # ArgoCD picks up this change and deploys automatically
+      - name: Update image tag
+        run: |
+          sed -i "s|image: .*consumer.*|image: ${{ secrets.REGISTRY }}/kafka-tenant-pipeline-consumer:${{ github.sha }}|" consumer/k8s/deployment-abc.yaml
+          git commit -am "deploy: update consumer image to ${{ github.sha }}"
+          git push

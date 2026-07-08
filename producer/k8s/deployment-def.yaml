@@ -1,0 +1,42 @@
+# Deploys the producer for tenant-def
+# Uses environment variables to configure tenant-specific behavior
+# imagePullPolicy: Always — uses local Docker image, no registry needed
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: producer-def
+  namespace: tenant-def
+  labels:
+    app: producer
+    tenant: def
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: producer
+      tenant: def
+  template:
+    metadata:
+      labels:
+        app: producer
+        tenant: def
+    spec:
+      containers:
+        - name: producer
+          image: localhost:5000/kafka-tenant-pipeline-producer:latest
+          # Never pull from registry — use local Docker Desktop image
+          imagePullPolicy: Always
+          env:
+            # Kafka bootstrap service — Strimzi creates this automatically
+            - name: KAFKA_BROKER
+              value: "kafka-tenant-pipeline-kafka-bootstrap.kafka.svc.cluster.local:9092"
+            - name: TENANT_ID
+              value: "def"
+          resources:
+            requests:
+              memory: 32Mi
+              cpu: "50m"
+            limits:
+              memory: 64Mi
+              cpu: "100m"

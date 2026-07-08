@@ -1,0 +1,40 @@
+# Bitnami Redis chart with Sentinel enabled
+# Architecture: 1 master + 2 replicas + 3 sentinel processes
+# Sentinel provides automatic failover — if master dies,
+# sentinels vote and promote a replica to master automatically
+
+architecture: replication
+
+auth:
+  # Disable auth for local development simplicity
+  enabled: false
+
+sentinel:
+  # Enable sentinel mode — this is the HA layer
+  enabled: true
+  # Quorum — minimum sentinels that must agree to trigger a failover
+  # With 3 sentinels, quorum=2 means majority must agree
+  quorum: 2
+  # How long to wait before declaring master as down (milliseconds)
+  downAfterMilliseconds: 5000
+  # How long a failover can take before considered failed
+  failoverTimeout: 10000
+
+replica:
+  # 3 nodes total — 1 master + 2 replicas
+  # Sentinel is embedded in each node pod
+  replicaCount: 3
+
+master:
+  # Persist data to disk — survives pod restarts
+  persistence:
+    enabled: true
+    size: 1Gi
+
+  resources:
+    requests:
+      memory: 64Mi
+      cpu: "50m"
+    limits:
+      memory: 256Mi
+      cpu: "100m"

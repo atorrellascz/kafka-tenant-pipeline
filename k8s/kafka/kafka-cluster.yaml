@@ -1,0 +1,63 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: broker
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: kafka-tenant-pipeline
+spec:
+  replicas: 3
+  roles:
+    - broker
+    - controller
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: "250m"
+    limits:
+      memory: 1Gi
+      cpu: "500m"
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 2Gi
+        deleteClaim: true
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: kafka-tenant-pipeline
+  namespace: kafka
+  annotations:
+    strimzi.io/node-pools: enabled
+    strimzi.io/kraft: enabled  
+spec:
+  kafka:
+    version: 4.3.0
+    metadataVersion: 4.3-IV0
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+    config:
+      # How many brokers must have the offsets topic replicated — needs RF=3 for HA
+      offsets.topic.replication.factor: 3
+      # Replication for transaction logs — critical for exactly-once semantics
+      transaction.state.log.replication.factor: 3
+      # Minimum ISR for transaction log — at least 2 brokers must be in sync
+      transaction.state.log.min.isr: 2
+      # Default RF for any new topic — ensures HA out of the box
+      default.replication.factor: 3
+      # Minimum brokers that must acknowledge a write before it is considered successful
+      # With min.isr=2 and acks=all, you need at least 2 brokers up to accept writes
+      min.insync.replicas: 2
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}

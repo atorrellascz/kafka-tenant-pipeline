@@ -1,0 +1,42 @@
+# Deploys the consumer for tenant-xyz
+# TENANT_ID drives topic and consumer group name automatically
+# consumer group: processor-xyz reads from tenant-xyz-events
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer-xyz
+  namespace: tenant-xyz
+  labels:
+    app: consumer
+    tenant: xyz
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: consumer
+      tenant: xyz
+  template:
+    metadata:
+      labels:
+        app: consumer
+        tenant: xyz
+    spec:
+      containers:
+        - name: consumer
+          image: localhost:5000/kafka-tenant-pipeline-consumer:latest
+          imagePullPolicy: Always
+          env:
+            - name: KAFKA_BROKER
+              value: "kafka-tenant-pipeline-kafka-bootstrap.kafka.svc.cluster.local:9092"
+            - name: TENANT_ID
+              value: "xyz"
+            - name: REDIS_ADDR
+              value: "redis-sentinel.redis.svc.cluster.local:6379"
+          resources:
+            requests:
+              memory: 32Mi
+              cpu: "50m"
+            limits:
+              memory: 64Mi
+              cpu: "100m"
